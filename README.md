@@ -1,7 +1,7 @@
 <h1 align="center">semtree</h1>
 
 <p align="center">
-  On-device semantic code intelligence - a composable Rust library <em>and</em> a CLI.<br/>
+  On-device semantic code intelligence - a composable Rust library, a CLI, and an MCP server.<br/>
   Parse, embed, and search any codebase by meaning. No daemon, no API key.
 </p>
 
@@ -23,7 +23,9 @@ Code search tools force a tradeoff. Grep finds exact strings. Language servers r
 
 `semtree` uses [tree-sitter](https://tree-sitter.github.io/tree-sitter/) to parse your codebase into structured chunks (functions, structs, methods), embeds them locally via [fastembed](https://github.com/Anush008/fastembed-rs), and stores them in an HNSW vector index, all on-device, no API key required, no daemon. Search is hybrid by default: it fuses vector similarity with BM25 keyword matching, so it catches concepts a grep misses and keeps the exact-identifier precision a pure vector search loses.
 
-Most tools in this space ship as one monolithic binary. semtree is instead a set of small crates with clean traits (`Embedder`, `VectorStore`), so you can drop the pipeline into your own tool, an [MCP](https://modelcontextprotocol.io) server, or an LLM context provider. The `semtree` CLI is just the thinnest wrapper over that library. See [`examples/build_your_own.rs`](crates/semtree-rag/examples/build_your_own.rs).
+Most tools in this space ship as one monolithic binary. semtree is instead a set of small crates with clean traits (`Embedder`, `VectorStore`), so you can drop the pipeline into your own tool or LLM context provider. The `semtree` CLI and the `semtree-mcp` server are both thin wrappers over that library. See [`examples/build_your_own.rs`](crates/semtree-rag/examples/build_your_own.rs).
+
+Working with an AI agent? [`semtree-mcp`](#use-it-from-an-ai-agent) gives Claude Code, Cursor, Windsurf or Zed a semantic search tool over your codebase in one line of config.
 
 ```
 $ semtree index ./my-project
@@ -63,18 +65,23 @@ By language:
 cargo install semtree-cli
 ```
 
+**MCP server (for AI agents):**
+```bash
+cargo install semtree-mcp
+```
+
 **Library (batteries included):**
 ```toml
 [dependencies]
-semtree = "0.4"   # umbrella: default stack + prelude, one dependency
+semtree = "0.5"   # umbrella: default stack + prelude, one dependency
 ```
 
 **Library (pick your own pieces):**
 ```toml
 [dependencies]
-semtree-rag   = "0.4"   # pipeline: index, hybrid search, LLM context
-semtree-embed = "0.4"   # Embedder trait + fastembed / OpenAI / Ollama
-semtree-store = "0.4"   # VectorStore trait + usearch / Qdrant
+semtree-rag   = "0.5"   # pipeline: index, hybrid search, LLM context
+semtree-embed = "0.5"   # Embedder trait + fastembed / OpenAI / Ollama
+semtree-store = "0.5"   # VectorStore trait + usearch / Qdrant
 ```
 
 ---
@@ -199,13 +206,12 @@ cargo run --example build_your_own -- ./src "how are errors handled"
 
 ---
 
-## Use it as an MCP server
+## Use it from an AI agent
 
-Because the pipeline is a library, wrapping it as a [Model Context Protocol](https://modelcontextprotocol.io) server - so Claude Code, Cursor, Windsurf, or Zed can search your codebase locally - takes ~100 lines. A complete, runnable one lives in [`examples/mcp-server`](examples/mcp-server):
+`semtree-mcp` serves a codebase to any [Model Context Protocol](https://modelcontextprotocol.io) client - Claude Code, Cursor, Windsurf, Zed - so the agent can find code by meaning instead of guessing filenames. Nothing leaves the machine.
 
 ```bash
-semtree index ./my-project                       # writes ./.semtree
-cargo run -p semtree-mcp-example -- ./.semtree    # serve over stdio
+cargo install semtree-mcp
 ```
 
 Register it with your agent (e.g. Claude Code's `mcp.json`):
@@ -214,14 +220,31 @@ Register it with your agent (e.g. Claude Code's `mcp.json`):
 {
   "mcpServers": {
     "semtree": {
-      "command": "semtree-mcp-example",
-      "args": ["/abs/path/to/.semtree"]
+      "command": "semtree-mcp",
+      "args": ["/abs/path/to/my-project"]
     }
   }
 }
 ```
 
-The agent then gets a `search_code` tool that finds functions, structs, and methods by meaning - no code leaves the machine, no API key.
+That is the whole setup: the server indexes the project on first run and catches up on changed files every time it starts, so there is no separate `semtree index` step to remember.
+
+| Tool | What the agent asks it |
+|---|---|
+| `search_code` | "where is the code that does X?" - returns `file:line` locations, no source |
+| `get_context` | "show me that code" - returns the source, prompt-shaped |
+| `index_status` | "what is actually indexed here?" |
+| `reindex` | "I just edited files, catch up" |
+
+The split between the first two is deliberate: locating code costs a few tokens per result, and the agent only pays for source text once it knows what it wants to read.
+
+```bash
+semtree-mcp ./my-project                  # index dir from .semtree.toml, or ./my-project/.semtree
+semtree-mcp ./my-project --no-refresh     # serve the index exactly as it is on disk
+semtree-mcp ./my-project --full           # rebuild from scratch at startup
+```
+
+Building your own MCP server on top of the library instead is still a short file - see [`semtree-mcp`](crates/semtree-mcp) for the whole thing.
 
 ---
 
@@ -238,6 +261,7 @@ semtree-rag      # index, search, LLM context, incremental manifest
 semtree-analyze  # complexity metrics, large-function detection
 semtree          # umbrella: re-exports the default stack (batteries included)
 semtree-cli      # CLI binary (semtree)
+semtree-mcp      # MCP server binary (semtree-mcp)
 ```
 
 ---

@@ -52,14 +52,14 @@ jobs:
           key: ${{ matrix.target }}-cargo-${{ hashFiles('**/Cargo.toml') }}
 
       - name: Build
-        run: cargo build --release --target ${{ matrix.target }} -p semtree-cli
+        run: cargo build --release --target ${{ matrix.target }} -p semtree-cli -p semtree-mcp
 
       - name: Package
         shell: bash
         run: |
-          BIN="target/${{ matrix.target }}/release/semtree"
+          DIR="target/${{ matrix.target }}/release"
           ARCHIVE="semtree-${{ matrix.target }}.tar.gz"
-          tar -czf "$ARCHIVE" -C "$(dirname $BIN)" "$(basename $BIN)"
+          tar -czf "$ARCHIVE" -C "$DIR" semtree semtree-mcp
           sha256sum "$ARCHIVE" > "$ARCHIVE.sha256"
 
       - uses: actions/upload-artifact@v4
@@ -130,4 +130,5 @@ jobs:
           publish semtree-rag     && sleep 30
           publish semtree-analyze && sleep 30
           publish semtree         && sleep 30
-          publish semtree-cli
+          publish semtree-cli     && sleep 30
+          publish semtree-mcp
