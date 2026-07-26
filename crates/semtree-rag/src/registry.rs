@@ -49,4 +49,18 @@ impl ChunkRegistry {
             serde_json::from_str(&raw).map_err(|e| RagError::Io(std::io::Error::other(e)))?;
         Ok(())
     }
+
+    /// Read the chunk metadata of the index at `index_dir` on its own.
+    ///
+    /// Nothing here needs an embedder or a vector store, so anything that only
+    /// asks *what was indexed* - stats, complexity analysis - can answer
+    /// instantly instead of booting an embedding model first.
+    pub fn open(index_dir: &Path) -> Result<Self, RagError> {
+        if !index_dir.join("chunks.json").exists() {
+            return Err(RagError::NoIndex(index_dir.to_path_buf()));
+        }
+        let mut registry = Self::default();
+        registry.load(index_dir)?;
+        Ok(registry)
+    }
 }

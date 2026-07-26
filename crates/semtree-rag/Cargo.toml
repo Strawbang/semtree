@@ -27,3 +27,4 @@ blake3        = { workspace = true }
 semtree-embed = { workspace = true }
 semtree-store = { workspace = true }
 tokio         = { workspace = true }
+tempfile      = { workspace = true }

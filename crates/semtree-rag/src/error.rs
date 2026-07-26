@@ -10,4 +10,8 @@ pub enum RagError {
     Store(#[from] semtree_store::StoreError),
     #[error("io error: {0}")]
     Io(#[from] std::io::Error),
+    #[error("invalid filter: {0}")]
+    Filter(String),
+    #[error("no index at {0}; index the project first")]
+    NoIndex(std::path::PathBuf),
 }

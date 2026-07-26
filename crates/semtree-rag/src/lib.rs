@@ -13,8 +13,15 @@
 //! |-------|-----------------|
 //! | Index a directory | [`Indexer`] + [`ChunkRegistry`] |
 //! | Search (vector / BM25 / fused) | [`HybridSearcher`] over [`SearchEngine`] + [`LexicalIndex`] |
+//! | Narrow by language, kind or path | [`SearchFilters`] |
 //! | Build an LLM prompt | [`ContextBuilder`] → [`ContextWindow`] |
 //! | Incremental re-index | [`FileManifest`] |
+//! | All of the above, wired up | [`IndexSession`] |
+//!
+//! Reach for [`IndexSession`] unless you are building something unusual: it is
+//! the open → refresh → persist → search lifecycle in one type, and it is what
+//! the CLI and the MCP server are built on. The pieces below it stay public so
+//! you can assemble a different pipeline when you need one.
 //!
 //! # Example
 //!
@@ -52,18 +59,22 @@
 
 mod context;
 mod error;
+mod filter;
 mod hybrid;
 mod indexer;
 mod lexical;
 mod manifest;
 mod registry;
 mod search;
+mod session;
 
 pub use context::{ContextBuilder, ContextSnippet, ContextWindow};
 pub use error::RagError;
+pub use filter::SearchFilters;
 pub use hybrid::{HybridSearcher, SearchMode};
 pub use indexer::{Indexer, collect_indexable_files};
 pub use lexical::LexicalIndex;
 pub use manifest::FileManifest;
 pub use registry::ChunkRegistry;
 pub use search::SearchEngine;
+pub use session::{IndexReport, IndexSession, IndexStats, RebuildReason, SearchResult};
