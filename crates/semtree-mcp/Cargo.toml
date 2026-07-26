@@ -1,0 +1,42 @@
+[package]
+name = "semtree-mcp"
+description = "MCP server for semtree: local semantic code search for AI agents, no API key and no daemon"
+readme = "README.md"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+categories.workspace = true
+rust-version.workspace = true
+keywords = ["mcp", "semantic-search", "code-intelligence", "rag", "agent"]
+
+[[bin]]
+name = "semtree-mcp"
+path = "src/main.rs"
+
+[dependencies]
+# The umbrella crate assembles backends from a config; the two below are direct
+# dependencies only because the server names their types in its own signatures.
+semtree      = { workspace = true, features = ["openai", "ollama", "qdrant"] }
+semtree-core = { workspace = true }
+semtree-rag  = { workspace = true }
+
+rmcp     = { version = "2", features = ["server", "macros", "transport-io"] }
+schemars = "1"
+
+anyhow             = { workspace = true }
+clap               = { version = "4", features = ["derive"] }
+serde              = { workspace = true }
+tokio              = { workspace = true }
+toml               = { workspace = true }
+tracing            = { workspace = true }
+tracing-subscriber = { workspace = true }
+
+[dev-dependencies]
+# The tests stand in fake backends for fastembed and usearch, so they exercise
+# the tools without a model download.
+semtree-embed = { workspace = true }
+semtree-store = { workspace = true }
+async-trait   = { workspace = true }
+serde_json    = { workspace = true }
+tempfile      = { workspace = true }

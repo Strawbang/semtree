@@ -9,6 +9,7 @@ members = [
     "crates/semtree-analyze",
     "crates/semtree",
     "crates/semtree-cli",
+    "crates/semtree-mcp",
 ]
 
 [workspace.package]
@@ -87,3 +88,4 @@ semtree-store   = { path = "crates/semtree-store",   version = "0.4" }
 semtree-rag     = { path = "crates/semtree-rag",     version = "0.4" }
 semtree-analyze = { path = "crates/semtree-analyze", version = "0.4" }
 semtree         = { path = "crates/semtree",         version = "0.4" }
+semtree-mcp     = { path = "crates/semtree-mcp",     version = "0.4" }
