@@ -163,8 +163,10 @@ const IGNORED_DIRS: &[&str] = &[
     ".git",
     ".svn",
     ".hg",
-    // index itself
+    // semtree's own artifacts: the index, and the ONNX model cache fastembed
+    // drops in the working directory. Indexing either means indexing ourselves.
     ".semtree",
+    ".fastembed_cache",
     // misc
     ".idea",
     ".vscode",
@@ -259,6 +261,14 @@ mod tests {
         fn metric(&self) -> Metric {
             Metric::Cosine
         }
+    }
+
+    #[test]
+    fn semtrees_own_artifacts_are_not_indexed() {
+        // Both of these are created by semtree in the directory it is pointed
+        // at, so indexing them means the tool indexing itself.
+        assert!(is_ignored(".semtree"), "the index");
+        assert!(is_ignored(".fastembed_cache"), "the ONNX model cache");
     }
 
     #[tokio::test]
