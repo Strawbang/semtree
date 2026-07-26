@@ -2766,7 +2766,7 @@ dependencies = [
 
 [[package]]
 name = "semtree"
-version = "0.4.0"
+version = "0.5.0"
 dependencies = [
  "semtree-analyze",
  "semtree-core",
@@ -2780,7 +2780,7 @@ dependencies = [
 
 [[package]]
 name = "semtree-analyze"
-version = "0.4.0"
+version = "0.5.0"
 dependencies = [
  "semtree-core",
  "semtree-parse",
@@ -2790,16 +2790,15 @@ dependencies = [
 
 [[package]]
 name = "semtree-cli"
-version = "0.4.0"
+version = "0.5.0"
 dependencies = [
  "anyhow",
  "clap",
  "indicatif",
+ "semtree",
  "semtree-analyze",
  "semtree-core",
- "semtree-embed",
  "semtree-rag",
- "semtree-store",
  "serde",
  "serde_json",
  "tokio",
@@ -2810,7 +2809,7 @@ dependencies = [
 
 [[package]]
 name = "semtree-core"
-version = "0.4.0"
+version = "0.5.0"
 dependencies = [
  "serde",
  "thiserror",
@@ -2819,7 +2818,7 @@ dependencies = [
 
 [[package]]
 name = "semtree-embed"
-version = "0.4.0"
+version = "0.5.0"
 dependencies = [
  "async-trait",
  "fastembed",
@@ -2831,21 +2830,31 @@ dependencies = [
 ]
 
 [[package]]
-name = "semtree-mcp-example"
-version = "0.4.0"
+name = "semtree-mcp"
+version = "0.5.0"
 dependencies = [
  "anyhow",
+ "async-trait",
+ "clap",
  "rmcp",
  "schemars",
  "semtree",
+ "semtree-core",
+ "semtree-embed",
+ "semtree-rag",
+ "semtree-store",
  "serde",
+ "serde_json",
+ "tempfile",
  "tokio",
+ "toml",
+ "tracing",
  "tracing-subscriber",
 ]
 
 [[package]]
 name = "semtree-parse"
-version = "0.4.0"
+version = "0.5.0"
 dependencies = [
  "blake3",
  "semtree-core",
@@ -2875,7 +2884,7 @@ dependencies = [
 
 [[package]]
 name = "semtree-rag"
-version = "0.4.0"
+version = "0.5.0"
 dependencies = [
  "async-trait",
  "blake3",
@@ -2885,6 +2894,7 @@ dependencies = [
  "semtree-store",
  "serde",
  "serde_json",
+ "tempfile",
  "thiserror",
  "tokio",
  "tracing",
@@ -2892,7 +2902,7 @@ dependencies = [
 
 [[package]]
 name = "semtree-store"
-version = "0.4.0"
+version = "0.5.0"
 dependencies = [
  "async-trait",
  "reqwest",
@@ -2901,6 +2911,7 @@ dependencies = [
  "serde",
  "serde_json",
  "thiserror",
+ "tokio",
  "usearch",
 ]
 

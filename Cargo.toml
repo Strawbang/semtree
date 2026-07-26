@@ -13,7 +13,7 @@ members = [
 ]
 
 [workspace.package]
-version = "0.4.0"
+version = "0.5.0"
 edition = "2024"
 rust-version = "1.88"
 license = "MIT"
@@ -81,11 +81,11 @@ indicatif = "0.17"
 tempfile = "3"
 
 # internal crates — version required for cargo publish
-semtree-core    = { path = "crates/semtree-core",    version = "0.4" }
-semtree-parse   = { path = "crates/semtree-parse",   version = "0.4" }
-semtree-embed   = { path = "crates/semtree-embed",   version = "0.4" }
-semtree-store   = { path = "crates/semtree-store",   version = "0.4" }
-semtree-rag     = { path = "crates/semtree-rag",     version = "0.4" }
-semtree-analyze = { path = "crates/semtree-analyze", version = "0.4" }
-semtree         = { path = "crates/semtree",         version = "0.4" }
-semtree-mcp     = { path = "crates/semtree-mcp",     version = "0.4" }
+semtree-core    = { path = "crates/semtree-core",    version = "0.5" }
+semtree-parse   = { path = "crates/semtree-parse",   version = "0.5" }
+semtree-embed   = { path = "crates/semtree-embed",   version = "0.5" }
+semtree-store   = { path = "crates/semtree-store",   version = "0.5" }
+semtree-rag     = { path = "crates/semtree-rag",     version = "0.5" }
+semtree-analyze = { path = "crates/semtree-analyze", version = "0.5" }
+semtree         = { path = "crates/semtree",         version = "0.5" }
+semtree-mcp     = { path = "crates/semtree-mcp",     version = "0.5" }
