@@ -41,8 +41,21 @@ pub trait VectorStore: Send + Sync {
     async fn insert(&self, id: &str, embedding: &Embedding) -> Result<(), StoreError>;
     async fn search(&self, query: &Embedding, top_k: usize) -> Result<Vec<Hit>, StoreError>;
     async fn delete(&self, id: &str) -> Result<(), StoreError>;
+
+    /// Drop every vector, leaving an empty store ready to be filled again.
+    ///
+    /// This is what makes a full re-index actually full: without it, rebuilding
+    /// into a store that already holds vectors would leave the old ones behind
+    /// under chunk ids the new pass never revisits.
+    async fn clear(&self) -> Result<(), StoreError>;
+
     fn save(&self, path: &std::path::Path) -> Result<(), StoreError>;
-    fn load(&mut self, path: &std::path::Path) -> Result<(), StoreError>;
+    /// Replace the store's contents with the index persisted at `path`.
+    ///
+    /// Takes `&self` so a store already shared as `Arc<dyn VectorStore>` can be
+    /// reopened or refreshed in place; implementations keep their mutable state
+    /// behind their own lock. A failed load must leave the store untouched.
+    fn load(&self, path: &std::path::Path) -> Result<(), StoreError>;
     fn len(&self) -> usize;
     fn is_empty(&self) -> bool {
         self.len() == 0

@@ -26,6 +26,9 @@ optional = true
 workspace = true
 optional = true
 
+[dev-dependencies]
+tokio = { workspace = true }
+
 [features]
 default = ["usearch-backend"]
 usearch-backend = ["usearch"]

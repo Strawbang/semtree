@@ -243,10 +243,14 @@ mod tests {
             self.ids.lock().unwrap().retain(|x| x != id);
             Ok(())
         }
+        async fn clear(&self) -> Result<(), StoreError> {
+            self.ids.lock().unwrap().clear();
+            Ok(())
+        }
         fn save(&self, _path: &Path) -> Result<(), StoreError> {
             Ok(())
         }
-        fn load(&mut self, _path: &Path) -> Result<(), StoreError> {
+        fn load(&self, _path: &Path) -> Result<(), StoreError> {
             Ok(())
         }
         fn len(&self) -> usize {

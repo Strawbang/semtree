@@ -228,11 +228,35 @@ impl VectorStore for QdrantStore {
         Ok(())
     }
 
+    async fn clear(&self) -> Result<(), StoreError> {
+        // Dropping the collection is cheaper than deleting points one by one;
+        // the next insert recreates it with the right size and distance.
+        let url = format!("{}/collections/{}", self.base_url, self.collection);
+        let resp = self
+            .client
+            .delete(&url)
+            .send()
+            .await
+            .map_err(|e| StoreError::Http(e.to_string()))?;
+
+        if !resp.status().is_success() && resp.status() != reqwest::StatusCode::NOT_FOUND {
+            let status = resp.status();
+            let text = resp.text().await.unwrap_or_default();
+            return Err(StoreError::Http(format!(
+                "delete collection {status}: {text}"
+            )));
+        }
+
+        self.count.store(0, Ordering::Relaxed);
+        self.initialized.store(false, Ordering::Relaxed);
+        Ok(())
+    }
+
     fn save(&self, _path: &std::path::Path) -> Result<(), StoreError> {
         Ok(())
     }
 
-    fn load(&mut self, _path: &std::path::Path) -> Result<(), StoreError> {
+    fn load(&self, _path: &std::path::Path) -> Result<(), StoreError> {
         Ok(())
     }
 

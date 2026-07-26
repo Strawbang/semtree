@@ -8,10 +8,15 @@ use usearch::{Index, IndexOptions, MetricKind, ScalarKind};
 
 use crate::{Hit, Metric, StoreError, VectorStore};
 
+/// Vectors a fresh index makes room for before it has to grow.
+const INITIAL_CAPACITY: usize = 1024;
+
 pub struct UsearchStore {
     dimensions: usize,
     metric: Metric,
-    index: Index,
+    /// Behind a lock because `load` swaps the whole index in place, and a store
+    /// is normally shared as `Arc<dyn VectorStore>` by the time it is reloaded.
+    index: RwLock<Index>,
     /// maps usearch integer key → chunk id string
     id_map: RwLock<HashMap<u64, String>>,
     next_key: RwLock<u64>,
@@ -28,7 +33,7 @@ impl UsearchStore {
         Ok(Self {
             dimensions,
             metric,
-            index,
+            index: RwLock::new(index),
             id_map: RwLock::new(HashMap::new()),
             next_key: RwLock::new(0),
         })
@@ -47,9 +52,38 @@ impl UsearchStore {
         };
         let index = Index::new(&options).map_err(|e| StoreError::Init(e.to_string()))?;
         index
-            .reserve(1024)
+            .reserve(INITIAL_CAPACITY)
             .map_err(|e| StoreError::Init(e.to_string()))?;
         Ok(index)
+    }
+
+    /// Make room for one more vector.
+    ///
+    /// usearch refuses to add past its reserved capacity, and an index read
+    /// back from disk is reserved for exactly what was saved. Without this, the
+    /// first insert of an incremental pass over an existing index fails.
+    fn reserve_one_more(&self) -> Result<(), StoreError> {
+        if has_room(&self.index.read().unwrap()) {
+            return Ok(());
+        }
+
+        // Growing reallocates, so it takes the write lock and locks out the
+        // concurrent `add` calls that otherwise run under a read lock. Re-check
+        // once we hold it: another writer may have grown the index meanwhile.
+        //
+        // `reserve` takes `&self`, so this reads as a read-only use of a write
+        // lock; the exclusion is the whole point, not an oversight.
+        #[allow(clippy::readonly_write_lock)]
+        let index = self.index.write().unwrap();
+        if has_room(&index) {
+            return Ok(());
+        }
+
+        // Doubling keeps indexing a large tree from reserving once per file.
+        let target = index.capacity().saturating_mul(2).max(INITIAL_CAPACITY);
+        index
+            .reserve(target)
+            .map_err(|e| StoreError::Insert(e.to_string()))
     }
 
     /// Turn a usearch distance into a higher-is-better similarity score. Cosine
@@ -66,6 +100,8 @@ impl UsearchStore {
 #[async_trait]
 impl VectorStore for UsearchStore {
     async fn insert(&self, id: &str, embedding: &Embedding) -> Result<(), StoreError> {
+        self.reserve_one_more()?;
+
         let key = {
             let mut k = self.next_key.write().unwrap();
             let current = *k;
@@ -73,6 +109,8 @@ impl VectorStore for UsearchStore {
             current
         };
         self.index
+            .read()
+            .unwrap()
             .add(key, embedding)
             .map_err(|e| StoreError::Insert(e.to_string()))?;
         self.id_map.write().unwrap().insert(key, id.to_string());
@@ -80,13 +118,14 @@ impl VectorStore for UsearchStore {
     }
 
     async fn search(&self, query: &Embedding, top_k: usize) -> Result<Vec<Hit>, StoreError> {
-        if self.index.size() == 0 {
+        let index = self.index.read().unwrap();
+        if index.size() == 0 {
             return Ok(vec![]);
         }
-        let results = self
-            .index
+        let results = index
             .search(query, top_k)
             .map_err(|e| StoreError::Search(e.to_string()))?;
+        drop(index);
 
         let map = self.id_map.read().unwrap();
         let hits = results
@@ -108,6 +147,8 @@ impl VectorStore for UsearchStore {
         if let Some((&key, _)) = map.iter().find(|(_, v)| v.as_str() == id) {
             drop(map);
             self.index
+                .read()
+                .unwrap()
                 .remove(key)
                 .map_err(|e| StoreError::Insert(e.to_string()))?;
             self.id_map.write().unwrap().remove(&key);
@@ -115,10 +156,20 @@ impl VectorStore for UsearchStore {
         Ok(())
     }
 
+    async fn clear(&self) -> Result<(), StoreError> {
+        let index = Self::make_index(self.dimensions, self.metric)?;
+        *self.index.write().unwrap() = index;
+        self.id_map.write().unwrap().clear();
+        *self.next_key.write().unwrap() = 0;
+        Ok(())
+    }
+
     fn save(&self, path: &Path) -> Result<(), StoreError> {
         // save vector index
         let index_path = path.join("index.usearch");
         self.index
+            .read()
+            .unwrap()
             .save(index_path.to_str().unwrap())
             .map_err(|e| StoreError::Init(e.to_string()))?;
 
@@ -138,7 +189,7 @@ impl VectorStore for UsearchStore {
         Ok(())
     }
 
-    fn load(&mut self, path: &Path) -> Result<(), StoreError> {
+    fn load(&self, path: &Path) -> Result<(), StoreError> {
         let meta_path = path.join("meta.json");
         let raw =
             std::fs::read_to_string(meta_path).map_err(|e| StoreError::Init(e.to_string()))?;
@@ -165,25 +216,32 @@ impl VectorStore for UsearchStore {
             .filter_map(|(k, v)| Some((k.parse::<u64>().ok()?, v.as_str()?.to_string())))
             .collect();
 
-        *self.next_key.write().unwrap() = next_key;
-        *self.id_map.write().unwrap() = id_map;
-
+        // Build the replacement index and read it off disk before touching any
+        // live state, so a failed load leaves the store exactly as it was.
+        let index = Self::make_index(self.dimensions, self.metric)?;
         let index_path = path.join("index.usearch");
-        self.index = Self::make_index(self.dimensions, self.metric)?;
-        self.index
+        index
             .load(index_path.to_str().unwrap())
             .map_err(|e| StoreError::Init(e.to_string()))?;
+
+        *self.index.write().unwrap() = index;
+        *self.next_key.write().unwrap() = next_key;
+        *self.id_map.write().unwrap() = id_map;
 
         Ok(())
     }
 
     fn len(&self) -> usize {
-        self.index.size()
+        self.index.read().unwrap().size()
     }
 
     fn metric(&self) -> Metric {
         self.metric
     }
+}
+
+fn has_room(index: &Index) -> bool {
+    index.size() < index.capacity()
 }
 
 #[cfg(test)]
@@ -212,13 +270,64 @@ mod tests {
         saved.save(&dir).unwrap();
 
         // Same metric reloads fine...
-        let mut same = UsearchStore::with_metric(4, Metric::Cosine).unwrap();
+        let same = UsearchStore::with_metric(4, Metric::Cosine).unwrap();
         assert!(same.load(&dir).is_ok());
 
         // ...a different metric is refused rather than silently mis-ranking.
-        let mut other = UsearchStore::with_metric(4, Metric::Euclidean).unwrap();
+        let other = UsearchStore::with_metric(4, Metric::Euclidean).unwrap();
         assert!(other.load(&dir).is_err());
 
         let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    #[tokio::test]
+    async fn inserts_keep_working_past_the_initial_capacity() {
+        let store = UsearchStore::with_metric(4, Metric::Cosine).unwrap();
+        for i in 0..(INITIAL_CAPACITY + 10) {
+            store
+                .insert(&format!("id{i}"), &vec![i as f32, 0.0, 0.0, 1.0])
+                .await
+                .expect("insert grows the index instead of failing");
+        }
+        assert_eq!(store.len(), INITIAL_CAPACITY + 10);
+    }
+
+    #[tokio::test]
+    async fn a_reloaded_index_can_still_be_added_to() {
+        // The incremental path: read an index back, then index a new file into
+        // it. A store reloaded at exactly its saved capacity has no room left,
+        // so this used to fail on the first insert.
+        let dir = std::env::temp_dir().join("semtree_store_reload_insert_test");
+        let _ = std::fs::remove_dir_all(&dir);
+        std::fs::create_dir_all(&dir).unwrap();
+
+        let store = UsearchStore::with_metric(4, Metric::Cosine).unwrap();
+        store.insert("a", &vec![1.0, 0.0, 0.0, 0.0]).await.unwrap();
+        store.save(&dir).unwrap();
+
+        let reopened = UsearchStore::with_metric(4, Metric::Cosine).unwrap();
+        reopened.load(&dir).unwrap();
+        assert_eq!(reopened.len(), 1, "the saved vector came back");
+
+        reopened
+            .insert("b", &vec![0.0, 1.0, 0.0, 0.0])
+            .await
+            .unwrap();
+        assert_eq!(reopened.len(), 2, "and the new one was added on top");
+
+        let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    #[tokio::test]
+    async fn clear_empties_the_store() {
+        let store = UsearchStore::with_metric(4, Metric::Cosine).unwrap();
+        store.insert("a", &vec![1.0, 0.0, 0.0, 0.0]).await.unwrap();
+        assert_eq!(store.len(), 1);
+
+        store.clear().await.unwrap();
+        assert_eq!(store.len(), 0, "a full rebuild starts from nothing");
+
+        store.insert("b", &vec![0.0, 1.0, 0.0, 0.0]).await.unwrap();
+        assert_eq!(store.len(), 1, "and can be filled again");
     }
 }
