@@ -1,19 +1,19 @@
 use std::path::Path;
 
-use anyhow::{Result, bail};
+use anyhow::Result;
 use semtree_analyze::analyze_chunks;
-use semtree_rag::ChunkRegistry;
+use semtree_rag::{ChunkRegistry, RagError};
 
 pub fn run(index_dir: &Path, top: usize) -> Result<()> {
-    if !index_dir.exists() {
-        bail!(
+    // Complexity metrics are computed from the chunks alone, so this never
+    // loads an embedding model.
+    let registry = match ChunkRegistry::open(index_dir) {
+        Err(RagError::NoIndex(dir)) => anyhow::bail!(
             "No index found at {}. Run `semtree index <path>` first.",
-            index_dir.display()
-        );
-    }
-
-    let mut registry = ChunkRegistry::default();
-    registry.load(index_dir)?;
+            dir.display()
+        ),
+        other => other?,
+    };
 
     if registry.is_empty() {
         println!("Index at {} is empty.", index_dir.display());

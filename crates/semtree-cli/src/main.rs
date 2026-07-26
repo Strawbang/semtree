@@ -44,7 +44,7 @@ enum Command {
         /// Index directory
         #[arg(long)]
         index_dir: Option<PathBuf>,
-        /// Filter by language (comma-separated): rust, python, javascript, typescript, go
+        /// Filter by language (comma-separated), e.g. rust,python,typescript
         #[arg(long = "lang", value_delimiter = ',')]
         lang: Vec<String>,
         /// Filter by chunk kind (comma-separated): function, method, struct, enum, trait, impl, module, class, file
@@ -70,6 +70,9 @@ enum Command {
         /// Index directory
         #[arg(long)]
         index_dir: Option<PathBuf>,
+        /// Matching strategy: hybrid (default), semantic, or lexical
+        #[arg(long, default_value = "hybrid")]
+        mode: String,
         /// Output the full context window as JSON
         #[arg(long)]
         json: bool,
@@ -131,21 +134,22 @@ async fn main() -> Result<()> {
             json,
         } => {
             let index_dir = index_dir.unwrap_or_else(|| PathBuf::from(&config.index_dir));
-            let filters = cmd::search::SearchFilters {
+            let filters = cmd::search::FilterArgs {
                 langs: lang,
                 kinds: kind,
                 path,
             };
-            cmd::search::run(&query, top_k, &index_dir, &config, &filters, &mode, json).await
+            cmd::search::run(&query, top_k, &index_dir, &config, filters, &mode, json).await
         }
         Command::Context {
             query,
             top_k,
             index_dir,
+            mode,
             json,
         } => {
             let index_dir = index_dir.unwrap_or_else(|| PathBuf::from(&config.index_dir));
-            cmd::context::run(&query, top_k, &index_dir, &config, json).await
+            cmd::context::run(&query, top_k, &index_dir, &config, &mode, json).await
         }
         Command::Stats { index_dir } => {
             let index_dir = index_dir.unwrap_or_else(|| PathBuf::from(&config.index_dir));

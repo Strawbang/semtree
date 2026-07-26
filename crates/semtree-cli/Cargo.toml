@@ -15,9 +15,10 @@ name = "semtree"
 path = "src/main.rs"
 
 [dependencies]
+# The umbrella crate assembles the backends a config asks for; the crates below
+# are direct dependencies because the commands name their types.
+semtree         = { workspace = true, features = ["openai", "ollama", "qdrant"] }
 semtree-core    = { workspace = true }
-semtree-embed   = { workspace = true, features = ["openai-backend", "ollama-backend"] }
-semtree-store   = { workspace = true, features = ["qdrant-backend"] }
 semtree-rag     = { workspace = true }
 semtree-analyze = { workspace = true }
 tokio              = { workspace = true }

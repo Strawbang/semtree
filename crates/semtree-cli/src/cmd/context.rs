@@ -1,51 +1,37 @@
 use std::path::Path;
-use std::sync::Arc;
 
-use anyhow::{Result, bail};
+use anyhow::{Result, anyhow};
 use semtree_core::SemtreeConfig;
-use semtree_rag::{ChunkRegistry, ContextBuilder, SearchEngine};
+use semtree_rag::SearchMode;
 
-use super::make_backends;
+use super::open_existing_session;
 
 pub async fn run(
     query: &str,
     top_k: usize,
     index_dir: &Path,
     config: &SemtreeConfig,
+    mode: &str,
     json: bool,
 ) -> Result<()> {
-    if !index_dir.exists() {
-        bail!(
-            "No index found at {}. Run `semtree index <path>` first.",
-            index_dir.display()
-        );
-    }
+    let mode = SearchMode::parse(mode).ok_or_else(|| {
+        anyhow!("unknown search mode '{mode}' (expected: hybrid, semantic, lexical)")
+    })?;
 
-    let backends = make_backends(config)?;
-    let mut store = backends.store;
-    Arc::get_mut(&mut store)
-        .expect("exclusive")
-        .load(index_dir)?;
-
-    let mut registry = ChunkRegistry::default();
-    registry.load(index_dir)?;
-
-    let engine = Arc::new(SearchEngine::new(backends.embedder, store));
-    let builder = ContextBuilder::new(engine).with_max_chunks(top_k);
-    let window = builder.build(query, &registry).await?;
+    let session = open_existing_session(config, index_dir)?;
+    let window = session.context(query, top_k, mode).await?;
 
     if json {
         println!("{}", serde_json::to_string_pretty(&window)?);
         return Ok(());
     }
 
-    println!("=== Context for: \"{}\" ===\n", query);
+    println!("=== Context for: \"{query}\" ===\n");
     for (i, snippet) in window.snippets.iter().enumerate() {
-        let name = snippet.name.as_deref().unwrap_or("?");
         println!(
             "[{}] {} - {}:{} (score: {:.3})",
             i + 1,
-            name,
+            snippet.name.as_deref().unwrap_or("?"),
             snippet.path,
             snippet.start_line,
             snippet.score
