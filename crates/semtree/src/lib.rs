@@ -44,8 +44,8 @@ pub mod prelude {
     pub use semtree_core::{Chunk, ChunkKind, Language, Span};
     pub use semtree_embed::{Embedder, Embedding};
     pub use semtree_rag::{
-        ChunkRegistry, ContextBuilder, FileManifest, HybridSearcher, Indexer, LexicalIndex,
-        SearchEngine, SearchMode,
+        ChunkRegistry, ContextBuilder, ContextWindow, FileManifest, HybridSearcher, IndexSession,
+        Indexer, LexicalIndex, SearchEngine, SearchFilters, SearchMode,
     };
     pub use semtree_store::{Hit, Metric, VectorStore};
 }
@@ -62,6 +62,11 @@ pub enum Error {
     Embed(#[from] semtree_embed::EmbedError),
     #[error(transparent)]
     Store(#[from] semtree_store::StoreError),
+    /// The config asks for a backend this build does not include.
+    #[error("the '{0}' backend is not enabled in this build of semtree")]
+    UnsupportedBackend(&'static str),
+    #[error("the openai backend needs an API key: set embed.api_key or OPENAI_API_KEY")]
+    MissingApiKey,
 }
 
 /// Build the default on-device backends: [`FastEmbedder`](semtree_embed::fastembed::FastEmbedder)
@@ -77,4 +82,96 @@ pub fn default_backends() -> Result<(SharedEmbedder, SharedStore), Error> {
     let embedder = semtree_embed::fastembed::FastEmbedder::new()?;
     let store = semtree_store::usearch::UsearchStore::new(embedder.dimension())?;
     Ok((std::sync::Arc::new(embedder), std::sync::Arc::new(store)))
+}
+
+/// Build the backends a [`SemtreeConfig`](semtree_core::SemtreeConfig) asks for.
+///
+/// The store is always sized to the embedder actually in use rather than a
+/// fixed width, so an OpenAI (1536) or Ollama (768) config cannot end up
+/// writing into a store shaped for fastembed's 384.
+///
+/// A backend the config names but this build does not include is an error, not
+/// a silent fallback to the default: quietly indexing with the wrong model
+/// would produce an index that looks fine and ranks badly.
+pub fn backends_from_config(
+    config: &semtree_core::SemtreeConfig,
+) -> Result<(SharedEmbedder, SharedStore), Error> {
+    use semtree_core::{EmbedBackend, StoreBackend};
+    use std::sync::Arc;
+
+    let embedder: SharedEmbedder = match config.embed.backend {
+        EmbedBackend::Fastembed => {
+            #[cfg(feature = "fastembed")]
+            {
+                Arc::new(semtree_embed::fastembed::FastEmbedder::new()?)
+            }
+            #[cfg(not(feature = "fastembed"))]
+            {
+                return Err(Error::UnsupportedBackend("fastembed"));
+            }
+        }
+        EmbedBackend::OpenAI => {
+            #[cfg(feature = "openai")]
+            {
+                let key = config
+                    .embed
+                    .api_key
+                    .clone()
+                    .or_else(|| std::env::var("OPENAI_API_KEY").ok())
+                    .ok_or(Error::MissingApiKey)?;
+                Arc::new(semtree_embed::openai::OpenAIEmbedder::new(
+                    key,
+                    config.embed.model.clone(),
+                ))
+            }
+            #[cfg(not(feature = "openai"))]
+            {
+                return Err(Error::UnsupportedBackend("openai"));
+            }
+        }
+        EmbedBackend::Ollama => {
+            #[cfg(feature = "ollama")]
+            {
+                Arc::new(semtree_embed::ollama::OllamaEmbedder::new(
+                    config.embed.url.clone(),
+                    config.embed.model.clone(),
+                ))
+            }
+            #[cfg(not(feature = "ollama"))]
+            {
+                return Err(Error::UnsupportedBackend("ollama"));
+            }
+        }
+    };
+
+    let dimensions = embedder.dimension();
+
+    let store: SharedStore = match config.store.backend {
+        StoreBackend::Usearch => {
+            #[cfg(feature = "usearch")]
+            {
+                Arc::new(semtree_store::usearch::UsearchStore::new(dimensions)?)
+            }
+            #[cfg(not(feature = "usearch"))]
+            {
+                return Err(Error::UnsupportedBackend("usearch"));
+            }
+        }
+        StoreBackend::Qdrant => {
+            #[cfg(feature = "qdrant")]
+            {
+                Arc::new(semtree_store::qdrant::QdrantStore::new(
+                    dimensions,
+                    config.store.url.clone(),
+                    config.store.collection.clone(),
+                )?)
+            }
+            #[cfg(not(feature = "qdrant"))]
+            {
+                return Err(Error::UnsupportedBackend("qdrant"));
+            }
+        }
+    };
+
+    Ok((embedder, store))
 }
