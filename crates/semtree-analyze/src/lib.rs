@@ -36,7 +36,7 @@ pub fn analyze_chunks(chunks: &[Chunk]) -> Vec<ComplexityReport> {
             start_line: c.span.start_line + 1,
             line_count: c.content.lines().count(),
             cyclomatic: cyclomatic_complexity(&c.content, c.language),
-            kind: c.kind.clone(),
+            kind: c.kind,
         })
         .collect();
 
