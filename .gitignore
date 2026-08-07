@@ -28,5 +28,5 @@ target
 #  option (not recommended) you can uncomment the following to ignore the entire idea folder.
 #.idea/
 
-# Claude Code local settings (machine-specific paths)
-.claude/settings.local.json
+# Claude Code local settings and skills (machine-specific)
+.claude/
