@@ -28,7 +28,7 @@ use std::sync::Arc;
 use rmcp::{
     ErrorData, ServerHandler,
     handler::server::wrapper::Parameters,
-    model::{CallToolResult, ContentBlock, Implementation, ServerCapabilities, ServerInfo},
+    model::{CallToolResult, ContentBlock, Implementation, ServerCapabilities, ServerConfig},
     tool, tool_handler, tool_router,
 };
 use schemars::JsonSchema;
@@ -241,8 +241,8 @@ impl SemtreeMcp {
 // rather than reporting rmcp's own crate name.
 #[tool_handler]
 impl ServerHandler for SemtreeMcp {
-    fn get_info(&self) -> ServerInfo {
-        // Both `Implementation` and `ServerInfo` are #[non_exhaustive], so start
+    fn get_info(&self) -> ServerConfig {
+        // Both `Implementation` and `ServerConfig` are #[non_exhaustive], so start
         // from a default and override what matters.
         let mut server_info = Implementation::from_build_env();
         server_info.name = "semtree".into();
@@ -252,7 +252,7 @@ impl ServerHandler for SemtreeMcp {
             Some("Local, on-device semantic search over an indexed codebase.".into());
         server_info.website_url = Some("https://github.com/Strawbang/semtree".into());
 
-        let mut info = ServerInfo::default();
+        let mut info = ServerConfig::default();
         info.capabilities = ServerCapabilities::builder().enable_tools().build();
         info.server_info = server_info;
         info.instructions = Some(format!(
