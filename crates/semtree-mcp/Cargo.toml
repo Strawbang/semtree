@@ -21,7 +21,7 @@ semtree      = { workspace = true, features = ["openai", "ollama", "qdrant"] }
 semtree-core = { workspace = true }
 semtree-rag  = { workspace = true }
 
-rmcp     = { version = "2", features = ["server", "macros", "transport-io"] }
+rmcp     = { version = "3.9", features = ["server", "macros", "transport-io"] }
 schemars = "1"
 
 anyhow             = { workspace = true }
