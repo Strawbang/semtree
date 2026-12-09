@@ -1,6 +1,6 @@
 # semtree-core
 
-Shared types for the [semtree](https://github.com/rustkit-ai/semtree) workspace.
+Shared types for the [semtree](https://github.com/Strawbang/semtree) workspace.
 
 This crate has no heavy dependencies. It defines the types every other `semtree-*` crate uses: languages, source spans, extracted chunks, and configuration.
 
@@ -30,6 +30,6 @@ You rarely depend on this crate directly, since it comes in transitively via `se
 
 ## License
 
-MIT. See the [workspace README](https://github.com/rustkit-ai/semtree) for the full picture.
+MIT. See the [workspace README](https://github.com/Strawbang/semtree) for the full picture.
 
-Part of [rustkit-ai](https://github.com/rustkit-ai) - open source Rust tools for the AI development era.
+Maintained by [Djamel Bougouffa](https://github.com/Strawbang).

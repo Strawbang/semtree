@@ -1,6 +1,6 @@
 # semtree-mcp
 
-An [MCP](https://modelcontextprotocol.io) server that lets an AI agent search your codebase by meaning. Part of the [semtree](https://github.com/rustkit-ai/semtree) workspace.
+An [MCP](https://modelcontextprotocol.io) server that lets an AI agent search your codebase by meaning. Part of the [semtree](https://github.com/Strawbang/semtree) workspace.
 
 Everything runs on-device: tree-sitter parsing, local embeddings, a local vector index. No API key, no daemon, no code leaving the machine.
 
@@ -87,4 +87,4 @@ server.serve(stdio()).await?.waiting().await?;
 
 MIT
 
-Part of [rustkit-ai](https://github.com/rustkit-ai) - open source Rust tools for the AI development era.
+Maintained by [Djamel Bougouffa](https://github.com/Strawbang).

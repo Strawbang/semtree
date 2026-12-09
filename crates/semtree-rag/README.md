@@ -1,6 +1,6 @@
 # semtree-rag
 
-The RAG pipeline for [semtree](https://github.com/rustkit-ai/semtree): index, search, and build LLM context blocks from a codebase.
+The RAG pipeline for [semtree](https://github.com/Strawbang/semtree): index, search, and build LLM context blocks from a codebase.
 
 This is the crate most library users depend on. It ties `semtree-parse`, `semtree-embed`, and `semtree-store` together into an indexer, a search engine, and a context builder, with incremental re-indexing and hybrid (semantic + keyword) retrieval.
 
@@ -78,4 +78,4 @@ Passing a `FileManifest` to `index_dir` makes re-runs process only files whose c
 
 MIT
 
-Part of [rustkit-ai](https://github.com/rustkit-ai) - open source Rust tools for the AI development era.
+Maintained by [Djamel Bougouffa](https://github.com/Strawbang).

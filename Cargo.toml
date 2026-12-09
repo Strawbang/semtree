@@ -17,8 +17,8 @@ version = "0.5.0"
 edition = "2024"
 rust-version = "1.88"
 license = "MIT"
-authors = ["rustkit-ai"]
-repository = "https://github.com/rustkit-ai/semtree"
+authors = ["Djamel Bougouffa"]
+repository = "https://github.com/Strawbang/semtree"
 keywords = ["semantic-search", "code-intelligence", "embeddings", "rag", "tree-sitter"]
 categories = ["development-tools", "text-processing"]
 

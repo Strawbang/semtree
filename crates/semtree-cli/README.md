@@ -1,6 +1,6 @@
 # semtree-cli
 
-The `semtree` command-line tool, part of the [semtree](https://github.com/rustkit-ai/semtree) workspace.
+The `semtree` command-line tool, part of the [semtree](https://github.com/Strawbang/semtree) workspace.
 
 Parse a codebase into structured chunks, embed them locally, and search by meaning. Everything runs on-device, with no API key or daemon.
 
@@ -38,7 +38,7 @@ backend = "usearch"     # usearch | qdrant
 index_dir = ".semtree"
 ```
 
-See the [workspace README](https://github.com/rustkit-ai/semtree) for the full backend and language matrix.
+See the [workspace README](https://github.com/Strawbang/semtree) for the full backend and language matrix.
 
 ## Incremental indexing
 
@@ -48,4 +48,4 @@ Re-running `semtree index` only processes files whose content changed, tracked b
 
 MIT
 
-Part of [rustkit-ai](https://github.com/rustkit-ai) - open source Rust tools for the AI development era.
+Maintained by [Djamel Bougouffa](https://github.com/Strawbang).
