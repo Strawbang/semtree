@@ -1,6 +1,6 @@
 # semtree-analyze
 
-Static analysis for [semtree](https://github.com/rustkit-ai/semtree): complexity metrics and large-function detection over extracted chunks.
+Static analysis for [semtree](https://github.com/Strawbang/semtree): complexity metrics and large-function detection over extracted chunks.
 
 Operates on the `Chunk`s produced by `semtree-parse`, so it reuses the same tree-sitter extraction as the rest of the pipeline. Backs the `semtree analyze` command.
 
@@ -35,4 +35,4 @@ let big     = find_large_functions(&chunks, 80); // functions over 80 lines
 
 MIT
 
-Part of [rustkit-ai](https://github.com/rustkit-ai) - open source Rust tools for the AI development era.
+Maintained by [Djamel Bougouffa](https://github.com/Strawbang).

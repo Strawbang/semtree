@@ -55,7 +55,7 @@
 //! A complete, runnable version lives in [`examples/build_your_own.rs`].
 //!
 //! [`semtree`]: https://crates.io/crates/semtree
-//! [`examples/build_your_own.rs`]: https://github.com/rustkit-ai/semtree/blob/main/crates/semtree-rag/examples/build_your_own.rs
+//! [`examples/build_your_own.rs`]: https://github.com/Strawbang/semtree/blob/main/crates/semtree-rag/examples/build_your_own.rs
 
 mod context;
 mod error;

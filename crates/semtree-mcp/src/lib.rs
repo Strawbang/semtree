@@ -250,7 +250,7 @@ impl ServerHandler for SemtreeMcp {
         server_info.title = Some("semtree code search".into());
         server_info.description =
             Some("Local, on-device semantic search over an indexed codebase.".into());
-        server_info.website_url = Some("https://github.com/rustkit-ai/semtree".into());
+        server_info.website_url = Some("https://github.com/Strawbang/semtree".into());
 
         let mut info = ServerInfo::default();
         info.capabilities = ServerCapabilities::builder().enable_tools().build();

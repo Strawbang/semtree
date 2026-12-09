@@ -6,7 +6,7 @@
 </p>
 
 <p align="center">
-  <a href="https://github.com/rustkit-ai/semtree/actions/workflows/ci.yml"><img src="https://github.com/rustkit-ai/semtree/actions/workflows/ci.yml/badge.svg" alt="CI"/></a>
+  <a href="https://github.com/Strawbang/semtree/actions/workflows/ci.yml"><img src="https://github.com/Strawbang/semtree/actions/workflows/ci.yml/badge.svg" alt="CI"/></a>
   <a href="https://crates.io/crates/semtree-rag"><img src="https://img.shields.io/crates/v/semtree-rag.svg" alt="crates.io"/></a>
   <a href="https://docs.rs/semtree-rag"><img src="https://img.shields.io/docsrs/semtree-rag.svg" alt="docs.rs"/></a>
   <a href="https://crates.io/crates/semtree-cli"><img src="https://img.shields.io/crates/d/semtree-cli.svg" alt="downloads"/></a>
@@ -341,4 +341,4 @@ impl VectorStore for MyStore {
 
 MIT - see [LICENSE](LICENSE).
 
-Part of [rustkit-ai](https://github.com/rustkit-ai) - open source Rust tools for the AI development era.
+Maintained by [Djamel Bougouffa](https://github.com/Strawbang).

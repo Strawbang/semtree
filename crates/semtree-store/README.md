@@ -1,6 +1,6 @@
 # semtree-store
 
-Vector store trait and backends for [semtree](https://github.com/rustkit-ai/semtree).
+Vector store trait and backends for [semtree](https://github.com/Strawbang/semtree).
 
 Defines the `VectorStore` trait (insert, search, delete, save/load) and ships two backends. The default (`usearch`) is an in-process HNSW index persisted to disk.
 
@@ -54,4 +54,4 @@ impl VectorStore for MyStore {
 
 MIT
 
-Part of [rustkit-ai](https://github.com/rustkit-ai) - open source Rust tools for the AI development era.
+Maintained by [Djamel Bougouffa](https://github.com/Strawbang).

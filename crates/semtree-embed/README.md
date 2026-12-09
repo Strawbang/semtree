@@ -1,6 +1,6 @@
 # semtree-embed
 
-Embedding trait and backends for [semtree](https://github.com/rustkit-ai/semtree).
+Embedding trait and backends for [semtree](https://github.com/Strawbang/semtree).
 
 Defines the `Embedder` trait and ships three implementations. The default (`fastembed`) runs on-device via ONNX, with no API key or daemon required.
 
@@ -52,4 +52,4 @@ impl Embedder for MyEmbedder {
 
 MIT
 
-Part of [rustkit-ai](https://github.com/rustkit-ai) - open source Rust tools for the AI development era.
+Maintained by [Djamel Bougouffa](https://github.com/Strawbang).
